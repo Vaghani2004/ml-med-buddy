@@ -504,7 +504,7 @@ with tab3:
 
 
 # ==========================================================
-# TAB 4 : ADVANCED DATA & MODEL INSIGHTS
+# TAB 4: ADVANCED DATA & MODEL INSIGHTS
 # ==========================================================
 @st.cache_data(ttl=300)
 def fetch_insights(deduplicate: bool):
@@ -516,24 +516,38 @@ def fetch_insights(deduplicate: bool):
 with tab4:
     st.subheader("Advanced Data & Random Forest Model Insights")
 
-    deduplicate_rows = st.toggle(
-        "Exclude duplicate patient records in dataset charts (302 unique vs. 1,025 total rows)",
-        value=False,
-    )
+    ctrl_col1, ctrl_col2 = st.columns([4, 1])
+    with ctrl_col1:
+        deduplicate_rows = st.toggle(
+            "Exclude duplicate patient records in dataset charts (302 unique vs. 1,025 total rows)",
+            value=False,
+        )
+    with ctrl_col2:
+        if st.button("🔄 Refresh Insights"):
+            fetch_insights.clear()
 
     try:
         with st.spinner("Loading dataset & model insights..."):
             insights = fetch_insights(deduplicate=deduplicate_rows)
 
-        ds = insights["dataset_summary"]
-        mm = insights["model_metrics"]
+        ds = insights.get("dataset_summary", {})
+        mm = insights.get("model_metrics", {})
+
+        active_rows = ds.get("active_rows", ds.get("total_rows", 0))
 
         m1, m2, m3, m4, m5 = st.columns(5)
-        m1.metric("Test Accuracy", f"{mm['test_accuracy'] * 100:.2f}%")
-        m2.metric("Test Recall", f"{mm['test_recall'] * 100:.2f}%")
-        m3.metric("Test F1-Score", f"{mm['test_f1'] * 100:.2f}%")
+        m1.metric("Test Accuracy", f"{mm.get('test_accuracy', 0.0) * 100:.2f}%")
+        m2.metric("Test Recall", f"{mm.get('test_recall', 0.0) * 100:.2f}%")
+        m3.metric("Test F1-Score", f"{mm.get('test_f1', 0.0) * 100:.2f}%")
         m4.metric("ROC-AUC Score", f"{mm.get('roc_auc', 0.0):.3f}")
-        m5.metric("Active Dataset Rows", ds["active_rows"])
+        m5.metric("Active Dataset Rows", active_rows)
+
+        # Agar Render abhi purana v2.0.0 response bhej raha ho toh clear warning dikhayein
+        if "numerical_distributions" not in insights:
+            st.warning(
+                "Render backend abhi v2.1.0 par update ho raha hai (ya Streamlit Secrets mein purana API_URL set hai). 1–2 minute baad 'Refresh Insights' par click karein."
+            )
+            st.stop()
 
         st.divider()
 
@@ -617,10 +631,44 @@ with tab4:
             )
             st.plotly_chart(cm_fig, width="stretch")
 
+        with eval_col4:
+            prob_dist = mm.get("test_probability_distribution", {})
+            prob_rows = [
+                {"Probability": p, "Actual Class": "No Heart Disease (0)"}
+                for p in prob_dist.get("no_disease", [])
+            ] + [
+                {"Probability": p, "Actual Class": "Heart Disease (1)"}
+                for p in prob_dist.get("heart_disease", [])
+            ]
+            if prob_rows:
+                prob_df = pd.DataFrame(prob_rows)
+                prob_fig = px.histogram(
+                    prob_df,
+                    x="Probability",
+                    color="Actual Class",
+                    nbins=20,
+                    barmode="overlay",
+                    opacity=0.72,
+                    title="Test Set Predicted Probability Separation",
+                    labels={"Probability": "Predicted Heart Disease Probability"},
+                    color_discrete_map={
+                        "No Heart Disease (0)": "#00CC96",
+                        "Heart Disease (1)": "#EF553B",
+                    },
+                )
+                prob_fig.add_vline(
+                    x=0.5,
+                    line_dash="dash",
+                    line_color="#334155",
+                    annotation_text="Cutoff 0.50",
+                )
+                prob_fig.update_layout(height=380, xaxis=dict(range=[0, 1]))
+                st.plotly_chart(prob_fig, width="stretch")
+
         st.divider()
 
         # ------------------------------------------------------
-        # SECTION 2 : INTERACTIVE CLINICAL FEATURE EXPLORER
+        # SECTION 2: INTERACTIVE CLINICAL FEATURE EXPLORER
         # ------------------------------------------------------
         st.markdown("### 2. Interactive Clinical Feature Explorer")
         selected_feature = st.selectbox(
@@ -821,5 +869,5 @@ with tab4:
 
     except requests.exceptions.RequestException:
         st.error(
-            "The Insights API could not be loaded. Please check whether the Render backend is running."
+            "Insights API load nahi ho payi. Check karein ki Render backend live hai."
         )
