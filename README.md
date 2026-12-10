@@ -1,133 +1,117 @@
+```markdown
 # ❤️‍🩹 MedBuddy.ML – Heart Disease Prediction
 
-MedBuddy.ML is a Machine Learning based web application designed to predict the risk of heart disease from a patient's clinical information.
+MedBuddy.ML is a full-stack Machine Learning web application designed to estimate heart disease risk from clinical patient parameters. It pairs a tuned **Random Forest** classification pipeline with a **FastAPI** backend and a 4-tab **Streamlit** dashboard, deployed on **Render** and **Streamlit Community Cloud**.
 
-# 🎯 Problem Statement
+> **Disclaimer:** MedBuddy.ML is intended for educational, research, and preliminary screening support only. It is not a substitute for professional medical advice, diagnosis, or treatment.
 
-Heart disease is one of the major health problems that requires timely identification and proper medical evaluation. Identifying the possibility of heart disease from multiple patient health parameters can be difficult and time-consuming when performed manually.
+---
 
-The main problem addressed by this project is to develop a Machine Learning based system that can analyze a patient's clinical information and predict whether the patient is likely to have heart disease.
+## 🎯 Problem Statement
 
-Traditional approaches may require expert analysis of multiple health parameters such as age, blood pressure, cholesterol, chest pain type, maximum heart rate, exercise-induced angina, and other clinical measurements. Therefore, there is a need for a simple computational system that can process these parameters and provide a quick preliminary prediction.
+Cardiovascular disease requires timely risk assessment across multiple clinical indicators—such as age, resting blood pressure, serum cholesterol, chest pain type, maximum heart rate achieved, exercise-induced angina, ST depression (`oldpeak`), major vessels (`ca`), and thalassemia (`thal`). Evaluating these variables manually can be time-consuming during preliminary screening.
 
-The **MedBuddy.ML** project addresses this problem by training a Machine Learning classification model on a Heart Disease dataset. The selected Random Forest model analyzes the patient's input features and predicts one of two classes: **heart disease detected** or **no heart disease detected**.
+**MedBuddy.ML** addresses this by:
+1. Training a leakage-aware **Random Forest** classifier on `heart.csv` using group-based train/test splitting (`GroupShuffleSplit`) and `StandardScaler` inside a `scikit-learn` pipeline[cite: 3, 5].
+2. Exposing single-patient predictions, batch CSV scoring, screening history, and dataset/model insights through a **FastAPI** REST service[cite: 1].
+3. Providing an interactive **Streamlit** interface with a custom medical header, live API status indicator, batch CSV export, SQLite screening logs, and visual analytics[cite: 4].
 
-The trained model is integrated with a **FastAPI backend** and a **Streamlit frontend**, allowing users to enter patient information through a web interface and receive the model's prediction and probability score.
+---
 
-The system is intended as a **Machine Learning-based prediction and educational support tool**, not as a replacement for professional medical diagnosis.
+## 📊 Dataset Description
 
-# 📊 Dataset Description
+The model is trained on `heart.csv` (**1,025 rows, 14 columns**: 13 clinical input features and 1 binary target column)[cite: 5]. The dataset contains no missing values and is nearly balanced across target classes (~51.3% positive, ~48.7% negative), with duplicate clinical records handled via group-based splitting so identical feature rows do not leak across train and test sets[cite: 3, 5].
 
-The project uses the `heart.csv` dataset.
+### 🔍 Dataset Features
 
-The dataset contains **1,025 records and 14 columns**. The 13 feature columns are used as input variables and `target` is used as the output variable.
+| Feature | Description | Type |
+| :--- | :--- | :--- |
+| `age` | Age of the patient (in years) | Numerical[cite: 5] |
+| `sex` | Sex of the patient (`1` = Male, `0` = Female) | Categorical[cite: 5] |
+| `cp` | Chest pain type (`0`–`3`) | Categorical[cite: 5] |
+| `trestbps` | Resting blood pressure (in mm Hg) | Numerical[cite: 5] |
+| `chol` | Serum cholesterol level (in mg/dl) | Numerical[cite: 5] |
+| `fbs` | Fasting blood sugar > 120 mg/dl (`1` = True, `0` = False) | Categorical[cite: 5] |
+| `restecg` | Resting electrocardiographic results (`0`–`2`) | Categorical[cite: 5] |
+| `thalach` | Maximum heart rate achieved | Numerical[cite: 5] |
+| `exang` | Exercise-induced angina (`1` = Yes, `0` = No) | Categorical[cite: 5] |
+| `oldpeak` | ST depression induced by exercise relative to rest | Numerical[cite: 5] |
+| `slope` | Slope of the peak exercise ST segment (`0`–`2`) | Categorical[cite: 5] |
+| `ca` | Number of major vessels colored by fluoroscopy (`0`–`4`) | Numerical[cite: 5] |
+| `thal` | Thalassemia status (`0` = Normal, `1` = Fixed defect, `2` = Reversible defect, `3` = Unknown) | Categorical[cite: 5] |
+| `target` | Heart disease presence (`1` = Disease, `0` = No disease) | Target[cite: 5] |
 
-## 🔍 Dataset Features
-
-| Feature    | Description                                                         | Type        |
-| ---------- | ------------------------------------------------------------------- | ----------- |
-| `age`      | Age of the patient in years                                         | Numerical   |
-| `sex`      | Sex of the patient, where 1 represents male and 0 represents female | Categorical |
-| `cp`       | Chest pain type                                                     | Categorical |
-| `trestbps` | Resting blood pressure in mm Hg                                     | Numerical   |
-| `chol`     | Serum cholesterol level in mg/dl                                    | Numerical   |
-| `fbs`      | Whether fasting blood sugar is greater than 120 mg/dl               | Categorical |
-| `restecg`  | Resting electrocardiographic result                                 | Categorical |
-| `thalach`  | Maximum heart rate achieved                                         | Numerical   |
-| `exang`    | Exercise-induced angina                                             | Categorical |
-| `oldpeak`  | ST depression induced by exercise                                   | Numerical   |
-| `slope`    | Slope of the peak exercise ST segment                               | Categorical |
-| `ca`       | Number of major vessels colored by fluoroscopy                      | Numerical   |
-| `thal`     | Thalassemia status                                                  | Categorical |
-| `target`   | Heart disease presence                                              | Target      |
-
-The categorical features in the supplied dataset are already encoded numerically, so an additional categorical encoding step is not required.
-
-## 🎯 Target Variable
-
-The `target` column represents the prediction class:
-
-- `0` → No heart disease
-- `1` → Heart disease
+Categorical columns are already numerically encoded in `heart.csv`[cite: 5].
 
 ---
 
 ## 🚀 Features
 
-- Heart disease prediction using Machine Learning
-- Random Forest Classification model
-- FastAPI backend for prediction API
-- Streamlit frontend
-- Model probability prediction
-- REST API integration
-- Deployed backend using Render
-- Streamlit Cloud frontend
+* **Single Patient Risk Prediction:** Enter all 13 clinical features to receive a binary classification (`0` / `1`), positive-class probability score, and diagnosis status[cite: 1, 4].
+* **Batch CSV Prediction:** Upload a CSV containing the 13 required clinical features, view summary counts, and download a CSV enriched with `prediction`, `probability`, and `diagnosis` columns.
+* **Prediction History & Analytics (SQLite):** Automatically logs single and batch predictions with timestamps, computes screening totals and high-risk percentages, displays a breakdown chart, supports filtering by source (`single` / `batch`), and allows clearing history.
+* **Data & Model Insights Dashboard:** Displays Random Forest test metrics (Accuracy, Recall, F1-Score), feature importances, age-group vs. heart disease distribution, and a test-set confusion matrix.
+* **Live API Health & REST Endpoints:** Includes `/health`, `/predict-heart-disease`, `/predict-batch`, `/history`, `/insights`, and interactive Swagger UI at `/docs`[cite: 1].
+
+---
 
 ## 🛠️ Technologies Used
 
-- Python
-- Pandas
-- NumPy
-- Scikit-learn
-- Random Forest
-- FastAPI
-- Pydantic
-- Streamlit
-- Joblib
-- Requests
-- python-dotenv
-- Render
-- Streamlit Cloud
+* **Language & Data Science:** Python, Pandas, NumPy, SciPy
+* **Machine Learning:** Scikit-learn (`RandomForestClassifier`, `Pipeline`, `StandardScaler`, `GroupShuffleSplit`, `StratifiedGroupKFold`, `RandomizedSearchCV`), Joblib, XGBoost (notebook experimentation)[cite: 5]
+* **Backend & Persistence:** FastAPI, Uvicorn, Pydantic, `python-multipart`, `python-dotenv`, SQLite
+* **Frontend & Visualization:** Streamlit, Plotly, Requests
+* **Cloud Hosting:** Render (Backend API), Streamlit Community Cloud (Frontend UI)
+
+---
 
 ## 📁 Project Structure
 
 ```text
 ml-med-buddy/
-│
 ├── backend/
-│   ├── main.py
-│   ├── predictor.py
-│   └── training.py
-│
+│   ├── __init__.py
+│   ├── database.py          # SQLite persistence & screening summary queries
+│   ├── main.py              # FastAPI routes & CORS configuration
+│   ├── predictor.py         # Cached model loader, single & batch inference
+│   └── training.py          # Training pipeline & model_metrics.json export
 ├── Frontend/
-│   └── app.py
-│
+│   └── app.py               # 4-tab Streamlit web application
 ├── dataset/
-│   └── heart.csv
-│
+│   └── heart.csv            # Heart disease dataset (1,025 rows)[cite: 5]
 ├── model_dir/
-│   └── heart_disease_prediction_model.joblib
-│
+│   ├── heart_disease_prediction_model.joblib
+│   └── model_metrics.json
 ├── logs/
-│   └── app.log
-│
+│   ├── app.log
+│   └── predictions.db       # SQLite database (auto-created at runtime)
+├── notebook_files/
+│   └── 17_1_med_buddy_ml_notebook.ipynb
 ├── .env
 ├── .gitignore
+├── env_template.txt
 ├── requirements.txt
 └── README.md
+
 ```
 
-## 📥 Clone the Repository
+---
 
-Open PowerShell or Command Prompt and run:
+## 💻 Running Locally
 
-```bash
-git clone https://github.com/Vaghnai123/ml-med-buddy.git
-```
-
-Move into the project directory:
+### 1. Clone the Repository
 
 ```bash
+git clone [https://github.com/Vaghnai123/ml-med-buddy.git](https://github.com/Vaghnai123/ml-med-buddy.git)
 cd ml-med-buddy
+
 ```
 
-## ⚙️ Environment Variables
+### 2. Configure Environment Variables
 
-Create a `.env` file in the project root:
+Copy `env_template.txt` to `.env` and adjust `API_URL` for local testing if needed:
 
 ```env
-PROJECT_ROOT="C:/Projects/ml-med-buddy"
-
 LOG_DIR=logs
 DATASET_DIR=dataset
 MODEL_DIR=model_dir
@@ -135,119 +119,76 @@ MODEL_DIR=model_dir
 DATASET_NAME=heart.csv
 LOG_NAME=app.log
 MODEL_NAME=heart_disease_prediction_model.joblib
+DB_NAME=predictions.db
 
 TARGET_COL=target
 TEST_SIZE=0.15
 RANDOM_STATE=42
 
-API_URL=http://127.0.0.1:8000/predict-heart-disease
+API_URL=[http://127.0.0.1:8000/predict-heart-disease](http://127.0.0.1:8000/predict-heart-disease)
+
 ```
 
-> **Important:** Do not commit your `.env` file to GitHub. Add `.env` to `.gitignore`.
+> **Note:** Keep `.env` and `*.db` out of version control. Avoid setting a Windows-specific `PROJECT_ROOT` path if deploying to Linux containers.
 
-## 🚀 Run the FastAPI Backend
-
-From the project root, run:
-
-```bash
-uvicorn backend.main:app
-```
-
-The API will be available at:
-
-```text
-http://127.0.0.1:8000
-```
-
-### Check API Health
-
-Open:
-
-```text
-http://127.0.0.1:8000/health
-```
-
-Expected response:
-
-```json
-{
-  "status": "ok"
-}
-```
-
-### API Documentation
-
-FastAPI automatically provides Swagger documentation at:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-## 🌐 Deployment
-
-# Running the Project Locally
-
-## Step 1 : Create Virtual Environment
+### 3. Create Virtual Environment & Install Dependencies
 
 ```bash
 python -m venv .venv
-```
-
-## Step 2 : Activate Virtual Environment on Windows
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-## Step 3 : Install Dependencies
-
-```bash
+.venv\Scripts\activate
 pip install -r requirements.txt
+
 ```
 
-## Step 4 : Train the Model
+### 4. Train the Model & Generate Metrics
 
 ```bash
 python backend/training.py
+
 ```
 
-This creates the trained Joblib model.
-
-## Step 5 : Start FastAPI
+### 5. Start the FastAPI Backend
 
 ```bash
 uvicorn backend.main:app --reload
+
 ```
 
-The API will normally be available at:
+* API Base URL: `http://127.0.0.1:8000`
+* Health Check: `http://127.0.0.1:8000/health`
+* Swagger Docs: `http://127.0.0.1:8000/docs`
 
-```text
-http://127.0.0.1:8000
-```
+### 6. Start the Streamlit Frontend
 
-## Step 6 : Start Streamlit
-
-Open another terminal and run:
+Open a second terminal with the virtual environment activated and run:
 
 ```bash
-streamlit run frontend/app.py
-```
+streamlit run Frontend/app.py
 
-The Streamlit application will open in the browser.
-
-### Backend
-
-The FastAPI backend is deployed using Render.
-
-```text
-https://ml-med-buddy.onrender.com
-```
-
-Health check:
-
-```text
-https://ml-med-buddy.onrender.com/health
 ```
 
 ---
->>>>>>> 2e4c920 (Add batch prediction, SQLite history, insights dashboard and UI header)
+
+## 🌐 Live Deployment
+
+* **Backend API (Render):** `https://ml-med-buddy-api.onrender.com`
+* **Swagger Docs:** `https://ml-med-buddy-api.onrender.com/docs`
+* **Build Command:** `pip install -r requirements.txt && python backend/training.py`
+* **Start Command:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
+
+
+* **Frontend App (Streamlit Community Cloud):** `https://ml-med-buddy-gktr2pbeeebjpfybkrgrz7.streamlit.app/`
+
+
+* **Main file path:** `Frontend/app.py`
+
+
+* **Streamlit Secret (`API_URL`):** `https://ml-med-buddy-api.onrender.com/predict-heart-disease`
+
+
+
+> On Render's free tier, the backend may spin down during inactivity and take 30–50 seconds on the first request, and local SQLite data may reset across redeploys or container restarts.
+
+```
+
+```
