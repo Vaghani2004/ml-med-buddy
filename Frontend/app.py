@@ -54,6 +54,31 @@ REQUIRED_COLUMNS = [
     "thal",
 ]
 
+FEATURE_DISPLAY_NAMES = {
+    "cp": "Chest Pain Type (cp)",
+    "thalach": "Max Heart Rate Achieved (thalach)",
+    "oldpeak": "ST Depression Induced by Exercise (oldpeak)",
+    "ca": "Number of Major Vessels (ca)",
+    "thal": "Thalassemia Status (thal)",
+    "age": "Patient Age in Years (age)",
+    "chol": "Serum Cholesterol in mg/dl (chol)",
+    "trestbps": "Resting Blood Pressure in mm Hg (trestbps)",
+    "sex": "Biological Sex (sex)",
+    "exang": "Exercise-Induced Angina (exang)",
+    "slope": "Peak Exercise ST Slope (slope)",
+    "restecg": "Resting ECG Results (restecg)",
+    "fbs": "Fasting Blood Sugar > 120 mg/dl (fbs)",
+}
+
+NUMERICAL_DISPLAY_NAMES = {
+    "age": "Age (Years)",
+    "trestbps": "Resting BP (mm Hg)",
+    "chol": "Cholesterol (mg/dl)",
+    "thalach": "Max Heart Rate (bpm)",
+    "oldpeak": "ST Depression (oldpeak)",
+    "ca": "Major Vessels (ca)",
+}
+
 
 @st.cache_data(ttl=60)
 def check_api_health(base_url: str) -> bool:
@@ -74,7 +99,6 @@ status_text = "API Online" if is_api_online else "API Waking Up"
 st.markdown(
     f"""
     <style>
-        /* Remove Streamlit's fixed top header bar completely so banner is never clipped */
         header[data-testid="stHeader"] {{
             display: none !important;
         }}
@@ -87,7 +111,6 @@ st.markdown(
             padding-bottom: 2rem !important;
         }}
 
-        /* Modern Medical Hero Header */
         .med-header {{
             background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0284c7 100%);
             padding: 1.5rem 2rem;
@@ -159,7 +182,6 @@ st.markdown(
             display: inline-block;
         }}
 
-        /* Tabs styling */
         .stTabs [data-baseweb="tab-list"] {{
             gap: 1.25rem;
         }}
@@ -199,7 +221,7 @@ tab1, tab2, tab3, tab4 = st.tabs(
 )
 
 # ==========================================================
-# TAB 1 : SINGLE PREDICTION (EXACT ORIGINAL FORM & LAYOUT)
+# TAB 1: SINGLE PREDICTION (EXACT ORIGINAL FORM & LAYOUT)
 # ==========================================================
 with tab1:
     st.subheader("Enter patient details and click **Predict**")
@@ -264,7 +286,7 @@ with tab1:
 
         except requests.exceptions.RequestException:
             st.error(
-                "Failed to connect to the backend server. If Render's free tier is in sleep mode, try again after 30 seconds."
+                "Unable to connect to the backend server. If the Render free tier is in sleep mode, please try again after 30 seconds."
             )
 
 # ==========================================================
@@ -273,7 +295,7 @@ with tab1:
 with tab2:
     st.subheader("Batch Heart Disease Risk Prediction")
     st.caption(
-        "Multiple patients ki CSV file upload karein. Required columns : "
+        "Multiple patients ki CSV file upload karein. Required columns: "
         + ", ".join(f"`{c}`" for c in REQUIRED_COLUMNS)
     )
 
@@ -325,7 +347,7 @@ with tab2:
         try:
             preview_df = pd.read_csv(uploaded_file)
             st.write(f"**Uploaded rows:** {len(preview_df)}")
-            st.dataframe(preview_df.head(5), use_container_width=True)
+            st.dataframe(preview_df.head(5), width="stretch")
 
             if st.button("🚀 Run Batch Prediction"):
                 files = {
@@ -352,7 +374,7 @@ with tab2:
                     m2.metric("High Risk Detected", batch_data["high_risk_count"])
                     m3.metric("No Heart Disease", batch_data["low_risk_count"])
 
-                    st.dataframe(results_df, use_container_width=True)
+                    st.dataframe(results_df, width="stretch")
 
                     st.download_button(
                         label="⬇️ Download Updated CSV with Predictions",
@@ -361,7 +383,9 @@ with tab2:
                         mime="text/csv",
                     )
         except requests.exceptions.RequestException:
-            st.error("Failed to connect to the backend API. Please try again later.")
+            st.error(
+                "The Backend API is not reachable. Please try again after some time."
+            )
         except Exception as e:
             st.error(f"Invalid CSV file: {e}")
 
@@ -369,7 +393,7 @@ with tab2:
 # TAB 3: PREDICTION HISTORY (SQLITE BACKEND)
 # ==========================================================
 with tab3:
-    st.subheader("Prediction History & Screening Summary")
+    st.subheader("Prediction History & Screening Analytics")
 
     btn_col1, btn_col2, _ = st.columns([1, 1, 4])
     with btn_col1:
@@ -383,7 +407,7 @@ with tab3:
                 else:
                     st.error("Failed to clear history.")
             except requests.exceptions.RequestException:
-                st.error("Failed to connect to the backend server.")
+                st.error("Backend server se connect nahi ho paya.")
 
     try:
         with st.spinner("Loading prediction history..."):
@@ -404,65 +428,122 @@ with tab3:
 
             if summary["total_screenings"] == 0:
                 st.info(
-                    "No prediction records have been saved yet. Please make a prediction using Tab 1 or Tab 2."
+                    "No prediction records found yet. Please make a prediction using Tab 1 or Tab 2."
                 )
             else:
-                pie_fig = px.pie(
-                    names=["Heart Disease Detected", "No Heart Disease Detected"],
-                    values=[summary["high_risk_count"], summary["low_risk_count"]],
-                    title="High-Risk vs. Low-Risk Summary",
-                    hole=0.45,
-                    color_discrete_sequence=["#EF553B", "#00CC96"],
-                )
-                pie_fig.update_layout(height=340, margin=dict(t=45, b=10, l=10, r=10))
-                st.plotly_chart(pie_fig, use_container_width=True)
-
                 hist_df = pd.DataFrame(records)
+
+                h_col1, h_col2 = st.columns(2)
+                with h_col1:
+                    pie_fig = px.pie(
+                        names=["Heart Disease Detected", "No Heart Disease Detected"],
+                        values=[summary["high_risk_count"], summary["low_risk_count"]],
+                        title="High-Risk vs. Low-Risk Summary",
+                        hole=0.45,
+                        color_discrete_sequence=["#EF553B", "#00CC96"],
+                    )
+                    pie_fig.update_layout(
+                        height=350, margin=dict(t=45, b=10, l=10, r=10)
+                    )
+                    st.plotly_chart(pie_fig, width="stretch")
+
+                with h_col2:
+                    trend_df = hist_df.sort_values("id", ascending=True)
+                    trend_fig = px.scatter(
+                        trend_df,
+                        x="id",
+                        y="probability",
+                        color="diagnosis",
+                        symbol="source",
+                        hover_data=[
+                            "age",
+                            "sex",
+                            "cp",
+                            "chol",
+                            "trestbps",
+                            "timestamp",
+                        ],
+                        title="Screening Risk Probability Timeline",
+                        labels={
+                            "id": "Screening ID",
+                            "probability": "Heart Disease Probability",
+                            "diagnosis": "Diagnosis",
+                        },
+                        color_discrete_map={
+                            "Heart Disease Detected": "#EF553B",
+                            "No Heart Disease Detected": "#00CC96",
+                        },
+                    )
+                    trend_fig.add_hline(
+                        y=0.5,
+                        line_dash="dash",
+                        line_color="#64748b",
+                        annotation_text="Threshold (0.50)",
+                    )
+                    trend_fig.update_layout(
+                        height=350,
+                        yaxis=dict(range=[-0.05, 1.05]),
+                        margin=dict(t=45, b=10, l=10, r=10),
+                    )
+                    st.plotly_chart(trend_fig, width="stretch")
+
                 source_filter = st.selectbox(
                     "Filter by Source", ["All", "single", "batch"]
                 )
-                if source_filter != "All":
-                    hist_df = hist_df[hist_df["source"] == source_filter]
-
-                st.dataframe(hist_df, use_container_width=True)
+                filtered_df = (
+                    hist_df
+                    if source_filter == "All"
+                    else hist_df[hist_df["source"] == source_filter]
+                )
+                st.dataframe(filtered_df, width="stretch")
 
     except requests.exceptions.RequestException:
         st.error(
-            "Failed to fetch history from the backend server. Please refresh and try again later."
+            "The Backend server could not fetch the history. Please refresh the page after some time."
         )
 
 
 # ==========================================================
-# TAB 4: DATA & MODEL INSIGHTS
+# TAB 4 : ADVANCED DATA & MODEL INSIGHTS
 # ==========================================================
 @st.cache_data(ttl=300)
-def fetch_insights():
-    resp = requests.get(INSIGHTS_URL, timeout=60)
+def fetch_insights(deduplicate: bool):
+    resp = requests.get(INSIGHTS_URL, params={"deduplicate": deduplicate}, timeout=60)
     resp.raise_for_status()
     return resp.json()
 
 
 with tab4:
-    st.subheader("Dataset & Random Forest Model Insights")
+    st.subheader("Advanced Data & Random Forest Model Insights")
+
+    deduplicate_rows = st.toggle(
+        "Exclude duplicate patient records in dataset charts (302 unique vs. 1,025 total rows)",
+        value=False,
+    )
 
     try:
         with st.spinner("Loading dataset & model insights..."):
-            insights = fetch_insights()
+            insights = fetch_insights(deduplicate=deduplicate_rows)
 
         ds = insights["dataset_summary"]
         mm = insights["model_metrics"]
 
-        m1, m2, m3, m4 = st.columns(4)
+        m1, m2, m3, m4, m5 = st.columns(5)
         m1.metric("Test Accuracy", f"{mm['test_accuracy'] * 100:.2f}%")
         m2.metric("Test Recall", f"{mm['test_recall'] * 100:.2f}%")
         m3.metric("Test F1-Score", f"{mm['test_f1'] * 100:.2f}%")
-        m4.metric("Dataset Rows", ds["total_rows"])
+        m4.metric("ROC-AUC Score", f"{mm.get('roc_auc', 0.0):.3f}")
+        m5.metric("Active Dataset Rows", ds["active_rows"])
 
         st.divider()
 
-        chart_col1, chart_col2 = st.columns(2)
+        # ------------------------------------------------------
+        # SECTION 1: MODEL EVALUATION & EXPLAINABILITY
+        # ------------------------------------------------------
+        st.markdown("### 1. Model Performance & Probability Separation")
+        eval_col1, eval_col2 = st.columns(2)
 
-        with chart_col1:
+        with eval_col1:
             fi_df = pd.DataFrame(mm["feature_importances"]).sort_values(
                 "importance", ascending=True
             )
@@ -479,60 +560,266 @@ with tab4:
                 color="importance",
                 color_continuous_scale="Blues",
             )
-            fi_fig.update_layout(height=420, coloraxis_showscale=False)
-            st.plotly_chart(fi_fig, use_container_width=True)
+            fi_fig.update_layout(height=400, coloraxis_showscale=False)
+            st.plotly_chart(fi_fig, width="stretch")
 
-        with chart_col2:
-            age_df = pd.DataFrame(insights["age_risk_distribution"])
-            age_melted = age_df.melt(
-                id_vars="age_group",
+        with eval_col2:
+            roc_data = mm.get("roc_curve", {"fpr": [0, 1], "tpr": [0, 1]})
+            roc_fig = go.Figure()
+            roc_fig.add_trace(
+                go.Scatter(
+                    x=roc_data["fpr"],
+                    y=roc_data["tpr"],
+                    mode="lines",
+                    name=f"Random Forest (AUC = {mm.get('roc_auc', 0.0):.3f})",
+                    line=dict(color="#0284c7", width=3),
+                    fill="tozeroy",
+                    fillcolor="rgba(2, 132, 199, 0.12)",
+                )
+            )
+            roc_fig.add_trace(
+                go.Scatter(
+                    x=[0, 1],
+                    y=[0, 1],
+                    mode="lines",
+                    name="Random Classifier (AUC = 0.500)",
+                    line=dict(color="#94a3b8", width=2, dash="dash"),
+                )
+            )
+            roc_fig.update_layout(
+                title="ROC Curve (Holdout Test Set)",
+                xaxis_title="False Positive Rate (1 - Specificity)",
+                yaxis_title="True Positive Rate (Recall)",
+                height=400,
+                legend=dict(yanchor="bottom", y=0.04, xanchor="right", x=0.98),
+            )
+            st.plotly_chart(roc_fig, width="stretch")
+
+        eval_col3, eval_col4 = st.columns(2)
+
+        with eval_col3:
+            cm = mm["confusion_matrix"]
+            cm_fig = go.Figure(
+                data=go.Heatmap(
+                    z=cm,
+                    x=["Predicted: No Disease (0)", "Predicted: Heart Disease (1)"],
+                    y=["Actual: No Disease (0)", "Actual: Heart Disease (1)"],
+                    text=cm,
+                    texttemplate="%{text}",
+                    textfont={"size": 18},
+                    colorscale="Teal",
+                )
+            )
+            cm_fig.update_layout(
+                title="Confusion Matrix (GroupShuffleSplit Test Set)",
+                height=380,
+                yaxis=dict(autorange="reversed"),
+            )
+            st.plotly_chart(cm_fig, width="stretch")
+
+        st.divider()
+
+        # ------------------------------------------------------
+        # SECTION 2 : INTERACTIVE CLINICAL FEATURE EXPLORER
+        # ------------------------------------------------------
+        st.markdown("### 2. Interactive Clinical Feature Explorer")
+        selected_feature = st.selectbox(
+            "Select a clinical feature to compare Heart Disease (1) vs. No Heart Disease (0):",
+            options=list(FEATURE_DISPLAY_NAMES.keys()),
+            format_func=lambda k: FEATURE_DISPLAY_NAMES[k],
+        )
+
+        num_dists = insights.get("numerical_distributions", {})
+        cat_dists = insights.get("categorical_distributions", {})
+
+        if selected_feature in num_dists:
+            feat_data = num_dists[selected_feature]
+            stats = feat_data["stats"]
+
+            s_col1, s_col2, s_col3, s_col4 = st.columns(4)
+            s_col1.metric("No Disease Median", f"{stats['no_disease_median']}")
+            s_col2.metric("Heart Disease Median", f"{stats['heart_disease_median']}")
+            s_col3.metric("No Disease Mean", f"{stats['no_disease_mean']}")
+            s_col4.metric("Heart Disease Mean", f"{stats['heart_disease_mean']}")
+
+            dist_df = pd.DataFrame(
+                [
+                    {"Value": v, "Status": "No Heart Disease (0)"}
+                    for v in feat_data["no_disease"]
+                ]
+                + [
+                    {"Value": v, "Status": "Heart Disease (1)"}
+                    for v in feat_data["heart_disease"]
+                ]
+            )
+
+            f_col1, f_col2 = st.columns(2)
+            with f_col1:
+                violin_fig = px.violin(
+                    dist_df,
+                    x="Status",
+                    y="Value",
+                    color="Status",
+                    box=True,
+                    points="outliers",
+                    title=f"{FEATURE_DISPLAY_NAMES[selected_feature]} – Box & Density Comparison",
+                    labels={"Value": NUMERICAL_DISPLAY_NAMES[selected_feature]},
+                    color_discrete_map={
+                        "No Heart Disease (0)": "#00CC96",
+                        "Heart Disease (1)": "#EF553B",
+                    },
+                )
+                violin_fig.update_layout(height=400, showlegend=False)
+                st.plotly_chart(violin_fig, width="stretch")
+
+            with f_col2:
+                hist_fig = px.histogram(
+                    dist_df,
+                    x="Value",
+                    color="Status",
+                    barmode="overlay",
+                    opacity=0.68,
+                    nbins=25,
+                    title=f"{FEATURE_DISPLAY_NAMES[selected_feature]} – Overlapping Distribution",
+                    labels={"Value": NUMERICAL_DISPLAY_NAMES[selected_feature]},
+                    color_discrete_map={
+                        "No Heart Disease (0)": "#00CC96",
+                        "Heart Disease (1)": "#EF553B",
+                    },
+                )
+                hist_fig.update_layout(height=400)
+                st.plotly_chart(hist_fig, width="stretch")
+
+        elif selected_feature in cat_dists:
+            cat_df = pd.DataFrame(cat_dists[selected_feature])
+            melted_cat = cat_df.melt(
+                id_vars=["category", "heart_disease_rate"],
                 value_vars=["no_disease", "heart_disease"],
                 var_name="Status",
                 value_name="Patient Count",
             )
-            age_melted["Status"] = age_melted["Status"].map(
+            melted_cat["Status"] = melted_cat["Status"].map(
                 {
                     "no_disease": "No Heart Disease (0)",
                     "heart_disease": "Heart Disease (1)",
                 }
             )
-            age_fig = px.bar(
-                age_melted,
-                x="age_group",
-                y="Patient Count",
-                color="Status",
-                barmode="group",
-                title="Age Group vs. Heart Disease Risk Distribution",
-                labels={"age_group": "Age Group (Years)"},
-                color_discrete_map={
-                    "No Heart Disease (0)": "#00CC96",
-                    "Heart Disease (1)": "#EF553B",
-                },
-            )
-            age_fig.update_layout(height=420)
-            st.plotly_chart(age_fig, use_container_width=True)
 
-        # Confusion Matrix centered below
-        cm = mm["confusion_matrix"]
-        cm_fig = go.Figure(
-            data=go.Heatmap(
-                z=cm,
-                x=["Predicted : No Disease (0)", "Predicted : Heart Disease (1)"],
-                y=["Actual : No Disease (0)", "Actual : Heart Disease (1)"],
-                text=cm,
-                texttemplate="%{text}",
-                textfont={"size": 18},
-                colorscale="Teal",
-            )
-        )
-        cm_fig.update_layout(
-            title="Confusion Matrix (GroupShuffleSplit Test Set)",
-            height=380,
-            yaxis=dict(autorange="reversed"),
-        )
-        st.plotly_chart(cm_fig, use_container_width=True)
+            c_col1, c_col2 = st.columns(2)
+            with c_col1:
+                bar_fig = px.bar(
+                    melted_cat,
+                    x="category",
+                    y="Patient Count",
+                    color="Status",
+                    barmode="group",
+                    title=f"{FEATURE_DISPLAY_NAMES[selected_feature]} – Patient Counts",
+                    labels={"category": "Category"},
+                    color_discrete_map={
+                        "No Heart Disease (0)": "#00CC96",
+                        "Heart Disease (1)": "#EF553B",
+                    },
+                )
+                bar_fig.update_layout(height=400)
+                st.plotly_chart(bar_fig, width="stretch")
+
+            with c_col2:
+                rate_fig = px.bar(
+                    cat_df,
+                    x="category",
+                    y="heart_disease_rate",
+                    text="heart_disease_rate",
+                    title=f"{FEATURE_DISPLAY_NAMES[selected_feature]} – Heart Disease Prevalence (%)",
+                    labels={
+                        "category": "Category",
+                        "heart_disease_rate": "Heart Disease Rate (%)",
+                    },
+                    color="heart_disease_rate",
+                    color_continuous_scale="Reds",
+                )
+                rate_fig.update_traces(texttemplate="%{text}%", textposition="outside")
+                rate_fig.update_layout(
+                    height=400,
+                    yaxis=dict(range=[0, 110]),
+                    coloraxis_showscale=False,
+                )
+                st.plotly_chart(rate_fig, width="stretch")
+
+        st.divider()
+
+        # ------------------------------------------------------
+        # SECTION 3: CORRELATION HEATMAP & 2D SCATTER EXPLORER
+        # ------------------------------------------------------
+        st.markdown("### 3. Feature Correlations & Multivariate Relationships")
+        mv_col1, mv_col2 = st.columns(2)
+
+        with mv_col1:
+            corr_info = insights.get("correlation_matrix", {})
+            corr_cols = corr_info.get("columns", [])
+            corr_vals = corr_info.get("values", [])
+            if corr_cols and corr_vals:
+                corr_fig = go.Figure(
+                    data=go.Heatmap(
+                        z=corr_vals,
+                        x=corr_cols,
+                        y=corr_cols,
+                        zmin=-1,
+                        zmax=1,
+                        text=corr_vals,
+                        texttemplate="%{text:.2f}",
+                        colorscale="RdBu_r",
+                    )
+                )
+                corr_fig.update_layout(
+                    title="Numerical Features Correlation Matrix",
+                    height=450,
+                    yaxis=dict(autorange="reversed"),
+                )
+                st.plotly_chart(corr_fig, width="stretch")
+
+        with mv_col2:
+            scatter_records = insights.get("scatter_records", [])
+            if scatter_records:
+                scatter_df = pd.DataFrame(scatter_records)
+                ax_col1, ax_col2 = st.columns(2)
+                num_keys = list(NUMERICAL_DISPLAY_NAMES.keys())
+                with ax_col1:
+                    x_axis = st.selectbox(
+                        "X-Axis Feature",
+                        options=num_keys,
+                        index=0,
+                        format_func=lambda k: NUMERICAL_DISPLAY_NAMES[k],
+                    )
+                with ax_col2:
+                    y_axis = st.selectbox(
+                        "Y-Axis Feature",
+                        options=num_keys,
+                        index=3,
+                        format_func=lambda k: NUMERICAL_DISPLAY_NAMES[k],
+                    )
+
+                scatter_fig = px.scatter(
+                    scatter_df,
+                    x=x_axis,
+                    y=y_axis,
+                    color="status",
+                    opacity=0.72,
+                    hover_data=num_keys,
+                    title=f"{NUMERICAL_DISPLAY_NAMES[x_axis]} vs. {NUMERICAL_DISPLAY_NAMES[y_axis]}",
+                    labels={
+                        x_axis: NUMERICAL_DISPLAY_NAMES[x_axis],
+                        y_axis: NUMERICAL_DISPLAY_NAMES[y_axis],
+                        "status": "Diagnosis",
+                    },
+                    color_discrete_map={
+                        "No Heart Disease (0)": "#00CC96",
+                        "Heart Disease (1)": "#EF553B",
+                    },
+                )
+                scatter_fig.update_layout(height=370)
+                st.plotly_chart(scatter_fig, width="stretch")
 
     except requests.exceptions.RequestException:
         st.error(
-            "Failed to load Insights API. Please check whether the Render backend is live."
+            "The Insights API could not be loaded. Please check whether the Render backend is running."
         )
