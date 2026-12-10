@@ -30,6 +30,7 @@ The application provides:
 
 The model is trained using the `heart.csv` dataset.
 
+<<<<<<< HEAD
 | Dataset Information | Details |
 |---|---|
 | Dataset Name | Heart Disease Dataset |
@@ -39,11 +40,23 @@ The model is trained using the `heart.csv` dataset.
 | Target Column | 1 |
 | Missing Values | None |
 | Target Type | Binary Classification |
+=======
+| Dataset Information | Details               |
+| ------------------- | --------------------- |
+| Dataset Name        | Heart Disease Dataset |
+| Total Records       | 1,025                 |
+| Total Columns       | 14                    |
+| Input Features      | 13                    |
+| Target Column       | 1                     |
+| Missing Values      | None                  |
+| Target Type         | Binary Classification |
+>>>>>>> 5ee583f ( changes)
 
 The dataset contains 13 clinical input features and one target column representing the presence or absence of heart disease.
 
 ### 🔍 Dataset Features
 
+<<<<<<< HEAD
 | Feature | Description | Type |
 |---|---|---|
 | `age` | Age of the patient in years | Numerical |
@@ -60,12 +73,34 @@ The dataset contains 13 clinical input features and one target column representi
 | `ca` | Number of major vessels colored by fluoroscopy | Numerical |
 | `thal` | Thalassemia status | Categorical |
 | `target` | 1 = Heart Disease, 0 = No Heart Disease | Target |
+=======
+| Feature    | Description                                    | Type        |
+| ---------- | ---------------------------------------------- | ----------- |
+| `age`      | Age of the patient in years                    | Numerical   |
+| `sex`      | 1 = Male, 0 = Female                           | Categorical |
+| `cp`       | Chest pain type (0–3)                          | Categorical |
+| `trestbps` | Resting blood pressure (mm Hg)                 | Numerical   |
+| `chol`     | Serum cholesterol level (mg/dl)                | Numerical   |
+| `fbs`      | Fasting blood sugar above 120 mg/dl            | Categorical |
+| `restecg`  | Resting electrocardiographic results           | Categorical |
+| `thalach`  | Maximum heart rate achieved                    | Numerical   |
+| `exang`    | Exercise-induced angina                        | Categorical |
+| `oldpeak`  | ST depression induced by exercise              | Numerical   |
+| `slope`    | Slope of the peak exercise ST segment          | Categorical |
+| `ca`       | Number of major vessels colored by fluoroscopy | Numerical   |
+| `thal`     | Thalassemia status                             | Categorical |
+| `target`   | 1 = Heart Disease, 0 = No Heart Disease        | Target      |
+>>>>>>> 5ee583f ( changes)
 
 ---
 
 ## 🚀 Features
 
 ### 1. ❤️ Single Patient Prediction
+<<<<<<< HEAD
+=======
+
+>>>>>>> 5ee583f ( changes)
 - Enter 13 clinical parameters of a patient.
 - Predict the possibility of heart disease.
 - Display the prediction result.
@@ -73,6 +108,10 @@ The dataset contains 13 clinical input features and one target column representi
 - Display the diagnosis status.
 
 ### 2. 📁 Batch CSV Prediction
+<<<<<<< HEAD
+=======
+
+>>>>>>> 5ee583f ( changes)
 - Upload a CSV file containing patient records.
 - Process multiple patient predictions.
 - Display prediction summaries.
@@ -80,6 +119,10 @@ The dataset contains 13 clinical input features and one target column representi
 - Include prediction, probability, and diagnosis columns.
 
 ### 3. 📜 Prediction History & Analytics
+<<<<<<< HEAD
+=======
+
+>>>>>>> 5ee583f ( changes)
 - Store prediction records using SQLite.
 - Maintain timestamps for predictions.
 - Display total screening records.
@@ -89,6 +132,10 @@ The dataset contains 13 clinical input features and one target column representi
 - Clear previous prediction history.
 
 ### 4. 📊 Data & Model Insights
+<<<<<<< HEAD
+=======
+
+>>>>>>> 5ee583f ( changes)
 - Display model performance metrics.
 - Show Accuracy, Recall, and F1-Score.
 - Visualize feature importance.
@@ -96,6 +143,10 @@ The dataset contains 13 clinical input features and one target column representi
 - Show the confusion matrix.
 
 ### 5. ⚡ Live API Status & REST API
+<<<<<<< HEAD
+=======
+
+>>>>>>> 5ee583f ( changes)
 - Display live backend API status.
 - Connect the Streamlit frontend with FastAPI.
 - Support individual and batch predictions.
@@ -132,6 +183,7 @@ MedBuddy.ML uses the **Random Forest Classifier** to predict heart disease risk.
 
 ## 🛠️ Technologies Used
 
+<<<<<<< HEAD
 | Category | Technologies |
 |---|---|
 | Programming Language | Python |
@@ -146,6 +198,22 @@ MedBuddy.ML uses the **Random Forest Classifier** to predict heart disease risk.
 | API Communication | REST API, Requests |
 | Configuration | Python-dotenv |
 | Deployment | Render, Streamlit Community Cloud |
+=======
+| Category              | Technologies                      |
+| --------------------- | --------------------------------- |
+| Programming Language  | Python                            |
+| Data Processing       | Pandas, NumPy, SciPy              |
+| Machine Learning      | Scikit-learn, Random Forest       |
+| Model Experimentation | XGBoost                           |
+| Model Storage         | Joblib                            |
+| Backend               | FastAPI, Uvicorn                  |
+| Frontend              | Streamlit                         |
+| Data Visualization    | Plotly                            |
+| Database              | SQLite                            |
+| API Communication     | REST API, Requests                |
+| Configuration         | Python-dotenv                     |
+| Deployment            | Render, Streamlit Community Cloud |
+>>>>>>> 5ee583f ( changes)
 
 ---
 
@@ -203,6 +271,7 @@ ml-med-buddy/
 
 The FastAPI backend provides the following REST API endpoints:
 
+<<<<<<< HEAD
 | Endpoint | Method | Description |
 |---|---|---|
 | `/health` | GET | Check backend API status |
@@ -211,6 +280,16 @@ The FastAPI backend provides the following REST API endpoints:
 | `/history` | GET | Retrieve prediction history |
 | `/insights` | GET | Retrieve dataset and model insights |
 | `/docs` | GET | Open interactive Swagger API documentation |
+=======
+| Endpoint                 | Method | Description                                |
+| ------------------------ | ------ | ------------------------------------------ |
+| `/health`                | GET    | Check backend API status                   |
+| `/predict-heart-disease` | POST   | Predict individual patient risk            |
+| `/predict-batch`         | POST   | Perform batch CSV predictions              |
+| `/history`               | GET    | Retrieve prediction history                |
+| `/insights`              | GET    | Retrieve dataset and model insights        |
+| `/docs`                  | GET    | Open interactive Swagger API documentation |
+>>>>>>> 5ee583f ( changes)
 
 ---
 
@@ -290,12 +369,21 @@ The Streamlit application will open in your browser.
 
 The Random Forest model is evaluated using the following performance metrics :-
 
+<<<<<<< HEAD
 | Metric | Description |
 |---|---|
 | Accuracy | Measures the overall correctness of predictions. |
 | Recall | Measures how many actual positive cases are correctly identified. |
 | F1-Score | Represents the balance between precision and recall. |
 | Confusion Matrix | Shows correct and incorrect classification results. |
+=======
+| Metric           | Description                                                       |
+| ---------------- | ----------------------------------------------------------------- |
+| Accuracy         | Measures the overall correctness of predictions.                  |
+| Recall           | Measures how many actual positive cases are correctly identified. |
+| F1-Score         | Represents the balance between precision and recall.              |
+| Confusion Matrix | Shows correct and incorrect classification results.               |
+>>>>>>> 5ee583f ( changes)
 
 Actual performance values are available in the generated `model_metrics.json` file.
 
