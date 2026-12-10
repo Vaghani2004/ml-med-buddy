@@ -1,194 +1,326 @@
-```markdown
 # ❤️‍🩹 MedBuddy.ML – Heart Disease Prediction
 
-MedBuddy.ML is a full-stack Machine Learning web application designed to estimate heart disease risk from clinical patient parameters. It pairs a tuned **Random Forest** classification pipeline with a **FastAPI** backend and a 4-tab **Streamlit** dashboard, deployed on **Render** and **Streamlit Community Cloud**.
+MedBuddy.ML is a full-stack Machine Learning web application designed to estimate heart disease risk using clinical patient parameters. It combines a Random Forest classification model with a FastAPI backend and an interactive Streamlit dashboard.
 
-> **Disclaimer:** MedBuddy.ML is intended for educational, research, and preliminary screening support only. It is not a substitute for professional medical advice, diagnosis, or treatment.
+The application is deployed using **Render** (Backend API) and **Streamlit Community Cloud** (Frontend).
+
+> **Disclaimer:** MedBuddy.ML is developed for educational, research, and preliminary screening support only. It is not a substitute for professional medical advice, diagnosis, or treatment.
 
 ---
 
 ## 🎯 Problem Statement
 
-Cardiovascular disease requires timely risk assessment across multiple clinical indicators—such as age, resting blood pressure, serum cholesterol, chest pain type, maximum heart rate achieved, exercise-induced angina, ST depression (`oldpeak`), major vessels (`ca`), and thalassemia (`thal`). Evaluating these variables manually can be time-consuming during preliminary screening.
+Cardiovascular diseases are among the major health concerns worldwide. Early risk assessment is important for identifying individuals who may require further medical evaluation.
 
-**MedBuddy.ML** addresses this by:
-1. Training a leakage-aware **Random Forest** classifier on `heart.csv` using group-based train/test splitting (`GroupShuffleSplit`) and `StandardScaler` inside a `scikit-learn` pipeline[cite: 3, 5].
-2. Exposing single-patient predictions, batch CSV scoring, screening history, and dataset/model insights through a **FastAPI** REST service[cite: 1].
-3. Providing an interactive **Streamlit** interface with a custom medical header, live API status indicator, batch CSV export, SQLite screening logs, and visual analytics[cite: 4].
+Heart disease risk assessment involves several clinical parameters, including age, blood pressure, cholesterol, chest pain type, maximum heart rate, and other medical indicators.
+
+**MedBuddy.ML** aims to simplify preliminary heart disease risk estimation using Machine Learning.
+
+The application provides:
+
+1. A Random Forest classification model trained on the `heart.csv` dataset.
+2. Individual patient heart disease risk predictions.
+3. Batch predictions using CSV file uploads.
+4. Prediction history and analytics using SQLite.
+5. Dataset and Machine Learning model insights through an interactive dashboard.
 
 ---
 
 ## 📊 Dataset Description
 
-The model is trained on `heart.csv` (**1,025 rows, 14 columns**: 13 clinical input features and 1 binary target column)[cite: 5]. The dataset contains no missing values and is nearly balanced across target classes (~51.3% positive, ~48.7% negative), with duplicate clinical records handled via group-based splitting so identical feature rows do not leak across train and test sets[cite: 3, 5].
+The model is trained using the `heart.csv` dataset.
+
+| Dataset Information | Details |
+|---|---|
+| Dataset Name | Heart Disease Dataset |
+| Total Records | 1,025 |
+| Total Columns | 14 |
+| Input Features | 13 |
+| Target Column | 1 |
+| Missing Values | None |
+| Target Type | Binary Classification |
+
+The dataset contains 13 clinical input features and one target column representing the presence or absence of heart disease.
 
 ### 🔍 Dataset Features
 
 | Feature | Description | Type |
-| :--- | :--- | :--- |
-| `age` | Age of the patient (in years) | Numerical[cite: 5] |
-| `sex` | Sex of the patient (`1` = Male, `0` = Female) | Categorical[cite: 5] |
-| `cp` | Chest pain type (`0`–`3`) | Categorical[cite: 5] |
-| `trestbps` | Resting blood pressure (in mm Hg) | Numerical[cite: 5] |
-| `chol` | Serum cholesterol level (in mg/dl) | Numerical[cite: 5] |
-| `fbs` | Fasting blood sugar > 120 mg/dl (`1` = True, `0` = False) | Categorical[cite: 5] |
-| `restecg` | Resting electrocardiographic results (`0`–`2`) | Categorical[cite: 5] |
-| `thalach` | Maximum heart rate achieved | Numerical[cite: 5] |
-| `exang` | Exercise-induced angina (`1` = Yes, `0` = No) | Categorical[cite: 5] |
-| `oldpeak` | ST depression induced by exercise relative to rest | Numerical[cite: 5] |
-| `slope` | Slope of the peak exercise ST segment (`0`–`2`) | Categorical[cite: 5] |
-| `ca` | Number of major vessels colored by fluoroscopy (`0`–`4`) | Numerical[cite: 5] |
-| `thal` | Thalassemia status (`0` = Normal, `1` = Fixed defect, `2` = Reversible defect, `3` = Unknown) | Categorical[cite: 5] |
-| `target` | Heart disease presence (`1` = Disease, `0` = No disease) | Target[cite: 5] |
-
-Categorical columns are already numerically encoded in `heart.csv`[cite: 5].
+|---|---|---|
+| `age` | Age of the patient in years | Numerical |
+| `sex` | 1 = Male, 0 = Female | Categorical |
+| `cp` | Chest pain type (0–3) | Categorical |
+| `trestbps` | Resting blood pressure (mm Hg) | Numerical |
+| `chol` | Serum cholesterol level (mg/dl) | Numerical |
+| `fbs` | Fasting blood sugar above 120 mg/dl | Categorical |
+| `restecg` | Resting electrocardiographic results | Categorical |
+| `thalach` | Maximum heart rate achieved | Numerical |
+| `exang` | Exercise-induced angina | Categorical |
+| `oldpeak` | ST depression induced by exercise | Numerical |
+| `slope` | Slope of the peak exercise ST segment | Categorical |
+| `ca` | Number of major vessels colored by fluoroscopy | Numerical |
+| `thal` | Thalassemia status | Categorical |
+| `target` | 1 = Heart Disease, 0 = No Heart Disease | Target |
 
 ---
 
 ## 🚀 Features
 
-* **Single Patient Risk Prediction:** Enter all 13 clinical features to receive a binary classification (`0` / `1`), positive-class probability score, and diagnosis status[cite: 1, 4].
-* **Batch CSV Prediction:** Upload a CSV containing the 13 required clinical features, view summary counts, and download a CSV enriched with `prediction`, `probability`, and `diagnosis` columns.
-* **Prediction History & Analytics (SQLite):** Automatically logs single and batch predictions with timestamps, computes screening totals and high-risk percentages, displays a breakdown chart, supports filtering by source (`single` / `batch`), and allows clearing history.
-* **Data & Model Insights Dashboard:** Displays Random Forest test metrics (Accuracy, Recall, F1-Score), feature importances, age-group vs. heart disease distribution, and a test-set confusion matrix.
-* **Live API Health & REST Endpoints:** Includes `/health`, `/predict-heart-disease`, `/predict-batch`, `/history`, `/insights`, and interactive Swagger UI at `/docs`[cite: 1].
+### 1. ❤️ Single Patient Prediction
+- Enter 13 clinical parameters of a patient.
+- Predict the possibility of heart disease.
+- Display the prediction result.
+- Show the positive-class probability score.
+- Display the diagnosis status.
+
+### 2. 📁 Batch CSV Prediction
+- Upload a CSV file containing patient records.
+- Process multiple patient predictions.
+- Display prediction summaries.
+- Download the prediction results as a CSV file.
+- Include prediction, probability, and diagnosis columns.
+
+### 3. 📜 Prediction History & Analytics
+- Store prediction records using SQLite.
+- Maintain timestamps for predictions.
+- Display total screening records.
+- Calculate high-risk percentages.
+- Filter records by single or batch prediction source.
+- Display prediction analytics through charts.
+- Clear previous prediction history.
+
+### 4. 📊 Data & Model Insights
+- Display model performance metrics.
+- Show Accuracy, Recall, and F1-Score.
+- Visualize feature importance.
+- Display age-group-wise heart disease distribution.
+- Show the confusion matrix.
+
+### 5. ⚡ Live API Status & REST API
+- Display live backend API status.
+- Connect the Streamlit frontend with FastAPI.
+- Support individual and batch predictions.
+- Provide interactive API documentation through Swagger UI.
+
+---
+
+## 🤖 Machine Learning Model
+
+MedBuddy.ML uses the **Random Forest Classifier** to predict heart disease risk.
+
+### Model Training Process
+
+1. Load the heart disease dataset using Pandas.
+2. Separate input features and target variables.
+3. Handle duplicate clinical records using group-based splitting.
+4. Split the dataset into training and testing sets.
+5. Apply StandardScaler using a Scikit-learn Pipeline.
+6. Train the Random Forest classification model.
+7. Evaluate model performance using appropriate classification metrics.
+8. Save the trained model using Joblib.
+
+### Machine Learning Techniques
+
+- Random Forest Classifier
+- StandardScaler
+- Scikit-learn Pipeline
+- GroupShuffleSplit
+- StratifiedGroupKFold
+- RandomizedSearchCV
+- Model Evaluation
 
 ---
 
 ## 🛠️ Technologies Used
 
-* **Language & Data Science:** Python, Pandas, NumPy, SciPy
-* **Machine Learning:** Scikit-learn (`RandomForestClassifier`, `Pipeline`, `StandardScaler`, `GroupShuffleSplit`, `StratifiedGroupKFold`, `RandomizedSearchCV`), Joblib, XGBoost (notebook experimentation)[cite: 5]
-* **Backend & Persistence:** FastAPI, Uvicorn, Pydantic, `python-multipart`, `python-dotenv`, SQLite
-* **Frontend & Visualization:** Streamlit, Plotly, Requests
-* **Cloud Hosting:** Render (Backend API), Streamlit Community Cloud (Frontend UI)
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Data Processing | Pandas, NumPy, SciPy |
+| Machine Learning | Scikit-learn, Random Forest |
+| Model Experimentation | XGBoost |
+| Model Storage | Joblib |
+| Backend | FastAPI, Uvicorn |
+| Frontend | Streamlit |
+| Data Visualization | Plotly |
+| Database | SQLite |
+| API Communication | REST API, Requests |
+| Configuration | Python-dotenv |
+| Deployment | Render, Streamlit Community Cloud |
 
 ---
 
-## 📁 Project Structure
+## 🏗️ System Architecture
+
+The application follows a full-stack Machine Learning architecture.
+
+1. **Frontend:** Streamlit collects patient information and displays prediction results.
+2. **Backend:** FastAPI receives requests and processes prediction operations.
+3. **Machine Learning Model:** The trained Random Forest model generates predictions.
+4. **Database:** SQLite stores screening history and prediction records.
+5. **Deployment:** Render hosts the backend API, while Streamlit Community Cloud hosts the frontend.
+
+---
+
+## 📂 Project Structure
 
 ```text
 ml-med-buddy/
+│
 ├── backend/
 │   ├── __init__.py
-│   ├── database.py          # SQLite persistence & screening summary queries
-│   ├── main.py              # FastAPI routes & CORS configuration
-│   ├── predictor.py         # Cached model loader, single & batch inference
-│   └── training.py          # Training pipeline & model_metrics.json export
+│   ├── database.py
+│   ├── main.py
+│   ├── predictor.py
+│   └── training.py
+│
 ├── Frontend/
-│   └── app.py               # 4-tab Streamlit web application
+│   └── app.py
+│
 ├── dataset/
-│   └── heart.csv            # Heart disease dataset (1,025 rows)[cite: 5]
+│   └── heart.csv
+│
 ├── model_dir/
 │   ├── heart_disease_prediction_model.joblib
 │   └── model_metrics.json
+│
 ├── logs/
 │   ├── app.log
-│   └── predictions.db       # SQLite database (auto-created at runtime)
+│   └── predictions.db
+│
 ├── notebook_files/
 │   └── 17_1_med_buddy_ml_notebook.ipynb
+│
 ├── .env
 ├── .gitignore
 ├── env_template.txt
 ├── requirements.txt
 └── README.md
-
 ```
 
 ---
 
-## 💻 Running Locally
+## 🔗 API Endpoints
+
+The FastAPI backend provides the following REST API endpoints:
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/health` | GET | Check backend API status |
+| `/predict-heart-disease` | POST | Predict individual patient risk |
+| `/predict-batch` | POST | Perform batch CSV predictions |
+| `/history` | GET | Retrieve prediction history |
+| `/insights` | GET | Retrieve dataset and model insights |
+| `/docs` | GET | Open interactive Swagger API documentation |
+
+---
+
+## 🌐 Live Project Links
+
+- **GitHub Repository:** https://github.com/Vaghani2004/ml-med-buddy
+- **Backend API:** https://ml-med-buddy.onrender.com
+- **Backend Health Check:** https://ml-med-buddy.onrender.com/health
+
+---
+
+## ⚙️ Installation and Setup
 
 ### 1. Clone the Repository
 
 ```bash
-git clone [https://github.com/Vaghnai123/ml-med-buddy.git](https://github.com/Vaghnai123/ml-med-buddy.git)
+git clone https://github.com/Vaghani2004/ml-med-buddy.git
+```
+
+### 2. Navigate to the Project Directory
+
+```bash
 cd ml-med-buddy
-
 ```
 
-### 2. Configure Environment Variables
-
-Copy `env_template.txt` to `.env` and adjust `API_URL` for local testing if needed:
-
-```env
-LOG_DIR=logs
-DATASET_DIR=dataset
-MODEL_DIR=model_dir
-
-DATASET_NAME=heart.csv
-LOG_NAME=app.log
-MODEL_NAME=heart_disease_prediction_model.joblib
-DB_NAME=predictions.db
-
-TARGET_COL=target
-TEST_SIZE=0.15
-RANDOM_STATE=42
-
-API_URL=[http://127.0.0.1:8000/predict-heart-disease](http://127.0.0.1:8000/predict-heart-disease)
-
-```
-
-> **Note:** Keep `.env` and `*.db` out of version control. Avoid setting a Windows-specific `PROJECT_ROOT` path if deploying to Linux containers.
-
-### 3. Create Virtual Environment & Install Dependencies
+### 3. Create a Virtual Environment
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-
 ```
 
-### 4. Train the Model & Generate Metrics
+### 4. Activate the Virtual Environment
+
+**Windows PowerShell:**
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 5. Install Dependencies
 
 ```bash
-python backend/training.py
-
+pip install -r requirements.txt
 ```
 
-### 5. Start the FastAPI Backend
+### 6. Run the Backend
 
 ```bash
 uvicorn backend.main:app --reload
-
 ```
 
-* API Base URL: `http://127.0.0.1:8000`
-* Health Check: `http://127.0.0.1:8000/health`
-* Swagger Docs: `http://127.0.0.1:8000/docs`
+Backend API:
 
-### 6. Start the Streamlit Frontend
+```text
+http://127.0.0.1:8000
+```
 
-Open a second terminal with the virtual environment activated and run:
+Swagger Documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 7. Run the Frontend
+
+Open another terminal and run:
 
 ```bash
 streamlit run Frontend/app.py
-
 ```
+
+The Streamlit application will open in your browser.
 
 ---
 
-## 🌐 Live Deployment
+## 📈 Model Evaluation
 
-* **Backend API (Render):** `https://ml-med-buddy-api.onrender.com`
-* **Swagger Docs:** `https://ml-med-buddy-api.onrender.com/docs`
-* **Build Command:** `pip install -r requirements.txt && python backend/training.py`
-* **Start Command:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
+The Random Forest model is evaluated using the following performance metrics:
 
+| Metric | Description |
+|---|---|
+| Accuracy | Measures the overall correctness of predictions. |
+| Recall | Measures how many actual positive cases are correctly identified. |
+| F1-Score | Represents the balance between precision and recall. |
+| Confusion Matrix | Shows correct and incorrect classification results. |
 
-* **Frontend App (Streamlit Community Cloud):** `https://ml-med-buddy-gktr2pbeeebjpfybkrgrz7.streamlit.app/`
+Actual performance values are available in the generated `model_metrics.json` file.
 
+---
 
-* **Main file path:** `Frontend/app.py`
+## 🔮 Future Enhancements
 
+- Improve prediction performance using additional Machine Learning algorithms.
+- Add more healthcare datasets for model training.
+- Improve dashboard design and user experience.
+- Implement user authentication and authorization.
+- Add advanced data visualization.
+- Enhance model explainability using SHAP.
+- Improve model evaluation using additional clinical datasets.
 
-* **Streamlit Secret (`API_URL`):** `https://ml-med-buddy-api.onrender.com/predict-heart-disease`
+---
 
+## 👨‍💻 Author
 
+**Jil Vaghani**
 
-> On Render's free tier, the backend may spin down during inactivity and take 30–50 seconds on the first request, and local SQLite data may reset across redeploys or container restarts.
+GitHub: [@Vaghani2004](https://github.com/Vaghani2004)
 
-```
+---
 
-```
+## 📜 License
+
+This project is developed for educational and research purposes.
