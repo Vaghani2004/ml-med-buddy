@@ -79,6 +79,23 @@ NUMERICAL_DISPLAY_NAMES = {
     "ca": "Major Vessels (ca)",
 }
 
+COLOR_HIGH_RISK = "#ef4444"
+COLOR_LOW_RISK = "#10b981"
+
+
+def style_chart(fig: go.Figure, height: int = 350) -> go.Figure:
+    """Apply clean, theme-friendly layout styling to Plotly charts."""
+    fig.update_layout(
+        height=height,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family="Inter, -apple-system, BlinkMacSystemFont, sans-serif", size=12),
+        title=dict(font=dict(size=15), x=0.0, xanchor="left"),
+        margin=dict(t=48, b=24, l=16, r=16),
+        hoverlabel=dict(font_size=12),
+    )
+    return fig
+
 
 @st.cache_data(ttl=60)
 def check_api_health(base_url: str) -> bool:
@@ -191,6 +208,14 @@ st.markdown(
             padding-top: 0.5rem;
             padding-bottom: 0.65rem;
         }}
+
+        /* Subtle KPI Metric Cards */
+        [data-testid="stMetric"] {{
+            background: rgba(148, 163, 184, 0.08);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 12px;
+            padding: 0.9rem 1.1rem;
+        }}
     </style>
 
     <div class="med-header">
@@ -290,13 +315,12 @@ with tab1:
             )
 
 # ==========================================================
-# TAB 2: BATCH CSV PREDICTION
+# TAB 2: BATCH CSV PREDICTION (UPGRADED UI)
 # ==========================================================
 with tab2:
     st.subheader("Batch Heart Disease Risk Prediction")
     st.caption(
-        "Multiple patients ki CSV file upload karein. Required columns: "
-        + ", ".join(f"`{c}`" for c in REQUIRED_COLUMNS)
+        "Upload a CSV file containing multiple patient records for bulk screening."
     )
 
     sample_df = pd.DataFrame(
@@ -334,162 +358,224 @@ with tab2:
         ]
     )
 
-    st.download_button(
-        label="📄 Download Sample CSV Template",
-        data=sample_df.to_csv(index=False).encode("utf-8"),
-        file_name="sample_patients.csv",
-        mime="text/csv",
-    )
+    up_col1, up_col2 = st.columns([2.2, 1], gap="large")
+    with up_col1:
+        uploaded_file = st.file_uploader(
+            "Upload patient CSV file",
+            type=["csv"],
+            help="Must contain all 13 clinical feature columns.",
+        )
+    with up_col2:
+        with st.container(border=True):
+            st.markdown("**Need a template?**")
+            st.caption("Download a ready-to-use CSV with the exact 13 required columns.")
+            st.download_button(
+                label="📄 Download Sample CSV",
+                data=sample_df.to_csv(index=False).encode("utf-8"),
+                file_name="sample_patients.csv",
+                mime="text/csv",
+                use_container_width=True,
+            )
 
-    uploaded_file = st.file_uploader("Upload CSV file", type=["csv"])
+    with st.expander("View required CSV columns (13 features)"):
+        st.markdown(", ".join(f"`{c}`" for c in REQUIRED_COLUMNS))
 
     if uploaded_file is not None:
         try:
             preview_df = pd.read_csv(uploaded_file)
-            st.write(f"**Uploaded rows:** {len(preview_df)}")
-            st.dataframe(preview_df.head(5), width="stretch")
+            missing_cols = [c for c in REQUIRED_COLUMNS if c not in preview_df.columns]
 
-            if st.button("🚀 Run Batch Prediction"):
-                files = {
-                    "file": (uploaded_file.name, uploaded_file.getvalue(), "text/csv")
-                }
-                with st.spinner("Running batch predictions on server..."):
-                    resp = requests.post(BATCH_URL, files=files, timeout=90)
+            if missing_cols:
+                st.error(
+                    f"Missing required column(s): {', '.join(f'`{c}`' for c in missing_cols)}"
+                )
+            else:
+                st.info(
+                    f"Loaded **{len(preview_df):,}** patient rows. Showing first 5 rows:"
+                )
+                st.dataframe(preview_df.head(5), width="stretch")
 
-                if resp.status_code != 200:
-                    try:
-                        err_detail = resp.json().get(
-                            "detail", "Batch prediction failed."
+                if st.button(
+                    "🚀 Run Batch Prediction",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    files = {
+                        "file": (
+                            uploaded_file.name,
+                            uploaded_file.getvalue(),
+                            "text/csv",
                         )
-                    except ValueError:
-                        err_detail = f"Server returned status code {resp.status_code}."
-                    st.error(f"Error: {err_detail}")
-                else:
-                    batch_data = resp.json()
-                    results_df = pd.DataFrame(batch_data["results"])
+                    }
+                    with st.spinner("Running batch predictions on server..."):
+                        resp = requests.post(BATCH_URL, files=files, timeout=90)
 
-                    st.divider()
-                    m1, m2, m3 = st.columns(3)
-                    m1.metric("Total Patients", batch_data["total_rows"])
-                    m2.metric("High Risk Detected", batch_data["high_risk_count"])
-                    m3.metric("No Heart Disease", batch_data["low_risk_count"])
+                    if resp.status_code != 200:
+                        try:
+                            err_detail = resp.json().get(
+                                "detail", "Batch prediction failed."
+                            )
+                        except ValueError:
+                            err_detail = (
+                                f"Server returned status code {resp.status_code}."
+                            )
+                        st.error(f"Error: {err_detail}")
+                    else:
+                        batch_data = resp.json()
+                        results_df = pd.DataFrame(batch_data["results"])
+                        total_rows = batch_data["total_rows"]
+                        high_cnt = batch_data["high_risk_count"]
+                        low_cnt = batch_data["low_risk_count"]
+                        high_pct = (high_cnt / total_rows * 100) if total_rows else 0.0
 
-                    st.dataframe(results_df, width="stretch")
+                        st.divider()
+                        m1, m2, m3, m4 = st.columns(4)
+                        m1.metric("Total Patients", f"{total_rows:,}")
+                        m2.metric("High Risk Detected", f"{high_cnt:,}")
+                        m3.metric("No Heart Disease", f"{low_cnt:,}")
+                        m4.metric("High-Risk Share", f"{high_pct:.1f}%")
 
-                    st.download_button(
-                        label="⬇️ Download Updated CSV with Predictions",
-                        data=results_df.to_csv(index=False).encode("utf-8"),
-                        file_name="heart_disease_batch_predictions.csv",
-                        mime="text/csv",
-                    )
+                        st.dataframe(results_df, width="stretch")
+
+                        st.download_button(
+                            label="⬇️ Download Updated CSV with Predictions",
+                            data=results_df.to_csv(index=False).encode("utf-8"),
+                            file_name="heart_disease_batch_predictions.csv",
+                            mime="text/csv",
+                            type="primary",
+                        )
         except requests.exceptions.RequestException:
             st.error(
-                "The Backend API is not reachable. Please try again after some time."
+                "The backend API is currently unreachable. Please try again in a moment."
             )
         except Exception as e:
-            st.error(f"Invalid CSV file: {e}")
+            st.error(f"Could not parse CSV file: {e}")
 
 # ==========================================================
-# TAB 3: PREDICTION HISTORY (SQLITE BACKEND)
+# TAB 3: PREDICTION HISTORY (UPGRADED UI)
 # ==========================================================
 with tab3:
-    st.subheader("Prediction History & Screening Analytics")
-
-    btn_col1, btn_col2, _ = st.columns([1, 1, 4])
-    with btn_col1:
-        st.button("🔄 Refresh History")
-    with btn_col2:
-        if st.button("🗑️ Clear History"):
-            try:
-                del_resp = requests.delete(HISTORY_URL, timeout=60)
-                if del_resp.status_code == 200:
-                    st.success("Prediction history cleared.")
-                else:
-                    st.error("Failed to clear history.")
-            except requests.exceptions.RequestException:
-                st.error("Backend server se connect nahi ho paya.")
+    h_head_l, h_head_r = st.columns([3, 1.5])
+    with h_head_l:
+        st.subheader("Prediction History & Screening Analytics")
+        st.caption("Recent single and batch predictions stored on the backend.")
+    with h_head_r:
+        act1, act2 = st.columns(2)
+        with act1:
+            st.button("🔄 Refresh", use_container_width=True)
+        with act2:
+            with st.popover("🗑️ Clear", use_container_width=True):
+                st.warning("This permanently deletes all saved prediction records.")
+                if st.button(
+                    "Confirm Delete",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    try:
+                        del_resp = requests.delete(HISTORY_URL, timeout=60)
+                        if del_resp.status_code == 200:
+                            st.success("Prediction history cleared.")
+                            st.rerun()
+                        else:
+                            st.error("Failed to clear history.")
+                    except requests.exceptions.RequestException:
+                        st.error("Could not connect to the backend server.")
 
     try:
         with st.spinner("Loading prediction history..."):
             hist_resp = requests.get(HISTORY_URL, params={"limit": 200}, timeout=60)
 
         if hist_resp.status_code != 200:
-            st.error("History fetch karne mein error aaya.")
+            st.error("Could not fetch prediction history from the server.")
         else:
             hist_data = hist_resp.json()
             summary = hist_data["summary"]
             records = hist_data["records"]
 
             k1, k2, k3, k4 = st.columns(4)
-            k1.metric("Total Screenings", summary["total_screenings"])
-            k2.metric("High Risk", summary["high_risk_count"])
-            k3.metric("Low Risk", summary["low_risk_count"])
+            k1.metric("Total Screenings", f"{summary['total_screenings']:,}")
+            k2.metric("High Risk", f"{summary['high_risk_count']:,}")
+            k3.metric("Low Risk", f"{summary['low_risk_count']:,}")
             k4.metric("High-Risk %", f"{summary['high_risk_percentage']:.1f}%")
 
             if summary["total_screenings"] == 0:
                 st.info(
-                    "No prediction records found yet. Please make a prediction using Tab 1 or Tab 2."
+                    "No prediction records found yet. Run a prediction in Tab 1 or Tab 2 to populate this dashboard."
                 )
             else:
                 hist_df = pd.DataFrame(records)
+                st.write("")
 
-                h_col1, h_col2 = st.columns(2)
+                h_col1, h_col2 = st.columns(2, gap="medium")
                 with h_col1:
-                    pie_fig = px.pie(
-                        names=["Heart Disease Detected", "No Heart Disease Detected"],
-                        values=[summary["high_risk_count"], summary["low_risk_count"]],
-                        title="High-Risk vs. Low-Risk Summary",
-                        hole=0.45,
-                        color_discrete_sequence=["#EF553B", "#00CC96"],
-                    )
-                    pie_fig.update_layout(
-                        height=350, margin=dict(t=45, b=10, l=10, r=10)
-                    )
-                    st.plotly_chart(pie_fig, width="stretch")
+                    with st.container(border=True):
+                        pie_fig = px.pie(
+                            names=[
+                                "Heart Disease Detected",
+                                "No Heart Disease Detected",
+                            ],
+                            values=[
+                                summary["high_risk_count"],
+                                summary["low_risk_count"],
+                            ],
+                            title="High-Risk vs. Low-Risk Split",
+                            hole=0.52,
+                            color_discrete_sequence=[COLOR_HIGH_RISK, COLOR_LOW_RISK],
+                        )
+                        pie_fig.update_layout(
+                            legend=dict(
+                                orientation="h",
+                                yanchor="bottom",
+                                y=-0.15,
+                                xanchor="center",
+                                x=0.5,
+                            )
+                        )
+                        st.plotly_chart(style_chart(pie_fig, 340), width="stretch")
 
                 with h_col2:
-                    trend_df = hist_df.sort_values("id", ascending=True)
-                    trend_fig = px.scatter(
-                        trend_df,
-                        x="id",
-                        y="probability",
-                        color="diagnosis",
-                        symbol="source",
-                        hover_data=[
-                            "age",
-                            "sex",
-                            "cp",
-                            "chol",
-                            "trestbps",
-                            "timestamp",
-                        ],
-                        title="Screening Risk Probability Timeline",
-                        labels={
-                            "id": "Screening ID",
-                            "probability": "Heart Disease Probability",
-                            "diagnosis": "Diagnosis",
-                        },
-                        color_discrete_map={
-                            "Heart Disease Detected": "#EF553B",
-                            "No Heart Disease Detected": "#00CC96",
-                        },
-                    )
-                    trend_fig.add_hline(
-                        y=0.5,
-                        line_dash="dash",
-                        line_color="#64748b",
-                        annotation_text="Threshold (0.50)",
-                    )
-                    trend_fig.update_layout(
-                        height=350,
-                        yaxis=dict(range=[-0.05, 1.05]),
-                        margin=dict(t=45, b=10, l=10, r=10),
-                    )
-                    st.plotly_chart(trend_fig, width="stretch")
+                    with st.container(border=True):
+                        trend_df = hist_df.sort_values("id", ascending=True)
+                        trend_fig = px.scatter(
+                            trend_df,
+                            x="id",
+                            y="probability",
+                            color="diagnosis",
+                            symbol="source",
+                            hover_data=[
+                                "age",
+                                "sex",
+                                "cp",
+                                "chol",
+                                "trestbps",
+                                "timestamp",
+                            ],
+                            title="Risk Probability Timeline",
+                            labels={
+                                "id": "Screening ID",
+                                "probability": "Probability",
+                                "diagnosis": "Diagnosis",
+                            },
+                            color_discrete_map={
+                                "Heart Disease Detected": COLOR_HIGH_RISK,
+                                "No Heart Disease Detected": COLOR_LOW_RISK,
+                            },
+                        )
+                        trend_fig.add_hline(
+                            y=0.5,
+                            line_dash="dash",
+                            line_color="#64748b",
+                            annotation_text="Threshold (0.50)",
+                        )
+                        trend_fig.update_layout(yaxis=dict(range=[-0.05, 1.05]))
+                        st.plotly_chart(style_chart(trend_fig, 340), width="stretch")
 
-                source_filter = st.selectbox(
-                    "Filter by Source", ["All", "single", "batch"]
-                )
+                st.write("")
+                flt_col, _ = st.columns([1.2, 3.8])
+                with flt_col:
+                    source_filter = st.selectbox(
+                        "Filter records by source", ["All", "single", "batch"]
+                    )
                 filtered_df = (
                     hist_df
                     if source_filter == "All"
@@ -499,12 +585,12 @@ with tab3:
 
     except requests.exceptions.RequestException:
         st.error(
-            "The Backend server could not fetch the history. Please refresh the page after some time."
+            "Unable to load prediction history from the backend. Please refresh in a moment."
         )
 
 
 # ==========================================================
-# TAB 4: ADVANCED DATA & MODEL INSIGHTS
+# TAB 4: ADVANCED DATA & MODEL INSIGHTS (EXACT ORIGINAL)
 # ==========================================================
 @st.cache_data(ttl=300)
 def fetch_insights(deduplicate: bool):
