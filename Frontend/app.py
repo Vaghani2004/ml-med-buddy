@@ -631,40 +631,6 @@ with tab4:
             )
             st.plotly_chart(cm_fig, width="stretch")
 
-        with eval_col4:
-            prob_dist = mm.get("test_probability_distribution", {})
-            prob_rows = [
-                {"Probability": p, "Actual Class": "No Heart Disease (0)"}
-                for p in prob_dist.get("no_disease", [])
-            ] + [
-                {"Probability": p, "Actual Class": "Heart Disease (1)"}
-                for p in prob_dist.get("heart_disease", [])
-            ]
-            if prob_rows:
-                prob_df = pd.DataFrame(prob_rows)
-                prob_fig = px.histogram(
-                    prob_df,
-                    x="Probability",
-                    color="Actual Class",
-                    nbins=20,
-                    barmode="overlay",
-                    opacity=0.72,
-                    title="Test Set Predicted Probability Separation",
-                    labels={"Probability": "Predicted Heart Disease Probability"},
-                    color_discrete_map={
-                        "No Heart Disease (0)": "#00CC96",
-                        "Heart Disease (1)": "#EF553B",
-                    },
-                )
-                prob_fig.add_vline(
-                    x=0.5,
-                    line_dash="dash",
-                    line_color="#334155",
-                    annotation_text="Cutoff 0.50",
-                )
-                prob_fig.update_layout(height=380, xaxis=dict(range=[0, 1]))
-                st.plotly_chart(prob_fig, width="stretch")
-
         st.divider()
 
         # ------------------------------------------------------
