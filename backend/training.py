@@ -1,39 +1,50 @@
-import os
+import json
 import logging
+import os
 from pathlib import Path
 
 import pandas as pd
 from dotenv import load_dotenv
 from joblib import dump
-
-from sklearn.model_selection import GroupShuffleSplit
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     accuracy_score,
     classification_report,
-    recall_score,
+    confusion_matrix,
     f1_score,
+    recall_score,
 )
+from sklearn.model_selection import GroupShuffleSplit
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 
 def train_model():
     try:
-        # load env file content to env vars
         load_dotenv()
 
         PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
         DATASET_PATH = (
-            PROJECT_ROOT / os.getenv("DATASET_DIR") / os.getenv("DATASET_NAME")
+            PROJECT_ROOT
+            / os.getenv("DATASET_DIR", "dataset")
+            / os.getenv("DATASET_NAME", "heart.csv")
         )
-        MODEL_PATH = PROJECT_ROOT / os.getenv("MODEL_DIR") / os.getenv("MODEL_NAME")
-        LOG_PATH = PROJECT_ROOT / os.getenv("LOG_DIR") / os.getenv("LOG_NAME")
+        MODEL_PATH = (
+            PROJECT_ROOT
+            / os.getenv("MODEL_DIR", "model_dir")
+            / os.getenv("MODEL_NAME", "heart_disease_prediction_model.joblib")
+        )
+        METRICS_PATH = MODEL_PATH.parent / "model_metrics.json"
+        LOG_PATH = (
+            PROJECT_ROOT
+            / os.getenv("LOG_DIR", "logs")
+            / os.getenv("LOG_NAME", "app.log")
+        )
 
-        TARGET_COL = os.getenv("TARGET_COL")
-        TEST_SIZE = float(os.getenv("TEST_SIZE"))
-        RANDOM_STATE = int(os.getenv("RANDOM_STATE"))
+        TARGET_COL = os.getenv("TARGET_COL", "target")
+        TEST_SIZE = float(os.getenv("TEST_SIZE", 0.15))
+        RANDOM_STATE = int(os.getenv("RANDOM_STATE", 42))
 
         MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
         LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -99,13 +110,24 @@ def train_model():
         train_f1 = f1_score(y_train, y_train_pred)
         test_f1 = f1_score(y_test, y_test_pred)
 
+        cm = confusion_matrix(y_test, y_test_pred).tolist()
+
+        importances = pipeline.named_steps["model"].feature_importances_
+        feature_importances = sorted(
+            [
+                {"feature": col, "importance": round(float(imp), 4)}
+                for col, imp in zip(X.columns.tolist(), importances)
+            ],
+            key=lambda x: x["importance"],
+            reverse=True,
+        )
+
         logging.info(
             f"Train Accuracy: {train_acc:.4f} | Recall: {train_recall:.4f} | F1: {train_f1:.4f}"
         )
         logging.info(
             f"Test  Accuracy: {test_acc:.4f} | Recall: {test_recall:.4f} | F1: {test_f1:.4f}"
         )
-
         logging.info(
             "Train Classification Report:\n"
             + classification_report(y_train, y_train_pred)
@@ -114,9 +136,27 @@ def train_model():
             "Test Classification Report:\n" + classification_report(y_test, y_test_pred)
         )
 
-        # save trained model
+        # Save trained model
         dump(pipeline, MODEL_PATH)
         logging.info(f"Model saved to: {MODEL_PATH}")
+
+        # Save metrics for /insights endpoint
+        metrics_payload = {
+            "model_name": "RandomForestClassifier",
+            "train_samples": int(len(X_train)),
+            "test_samples": int(len(X_test)),
+            "train_accuracy": round(float(train_acc), 4),
+            "test_accuracy": round(float(test_acc), 4),
+            "train_recall": round(float(train_recall), 4),
+            "test_recall": round(float(test_recall), 4),
+            "train_f1": round(float(train_f1), 4),
+            "test_f1": round(float(test_f1), 4),
+            "confusion_matrix": cm,
+            "feature_importances": feature_importances,
+        }
+        with open(METRICS_PATH, "w", encoding="utf-8") as f:
+            json.dump(metrics_payload, f, indent=2)
+        logging.info(f"Metrics saved to: {METRICS_PATH}")
 
         logging.info("Training Script Completed")
 
@@ -129,5 +169,10 @@ def train_model():
 if __name__ == "__main__":
     train_model()
 
-
 # Run File :- python backend/training.py
+
+# Run & Test
+
+# FastAPI backend restart karein: uvicorn backend.main:app --reload
+
+# Streamlit chalayein: streamlit run frontend/app.py

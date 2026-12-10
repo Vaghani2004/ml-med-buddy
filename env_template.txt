@@ -1,5 +1,3 @@
-PROJECT_ROOT=/absolute/path/to/your/project
-
 LOG_DIR=logs
 DATASET_DIR=dataset
 MODEL_DIR=model_dir
@@ -7,9 +5,10 @@ MODEL_DIR=model_dir
 DATASET_NAME=heart.csv
 LOG_NAME=app.log
 MODEL_NAME=heart_disease_prediction_model.joblib
+DB_NAME=predictions.db
 
 TARGET_COL=target
 TEST_SIZE=0.15
 RANDOM_STATE=42
 
-API_URL=http://127.0.0.1:8000/predict-heart-disease
+API_URL=https://ml-med-buddy.onrender.com/predict-heart-disease

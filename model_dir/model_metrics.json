@@ -1,0 +1,75 @@
+{
+  "model_name": "RandomForestClassifier",
+  "train_samples": 869,
+  "test_samples": 156,
+  "train_accuracy": 0.901,
+  "test_accuracy": 0.8141,
+  "train_recall": 0.9431,
+  "test_recall": 0.8966,
+  "train_f1": 0.9059,
+  "test_f1": 0.8432,
+  "confusion_matrix": [
+    [
+      49,
+      20
+    ],
+    [
+      9,
+      78
+    ]
+  ],
+  "feature_importances": [
+    {
+      "feature": "cp",
+      "importance": 0.19
+    },
+    {
+      "feature": "ca",
+      "importance": 0.1674
+    },
+    {
+      "feature": "thal",
+      "importance": 0.1386
+    },
+    {
+      "feature": "oldpeak",
+      "importance": 0.1045
+    },
+    {
+      "feature": "exang",
+      "importance": 0.1031
+    },
+    {
+      "feature": "thalach",
+      "importance": 0.0911
+    },
+    {
+      "feature": "age",
+      "importance": 0.062
+    },
+    {
+      "feature": "slope",
+      "importance": 0.0534
+    },
+    {
+      "feature": "chol",
+      "importance": 0.0303
+    },
+    {
+      "feature": "trestbps",
+      "importance": 0.0258
+    },
+    {
+      "feature": "sex",
+      "importance": 0.0231
+    },
+    {
+      "feature": "restecg",
+      "importance": 0.0096
+    },
+    {
+      "feature": "fbs",
+      "importance": 0.0011
+    }
+  ]
+}
