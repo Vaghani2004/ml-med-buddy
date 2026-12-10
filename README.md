@@ -1,6 +1,4 @@
 # ❤️‍🩹 MedBuddy.ML – Heart Disease Prediction
-<<<<<<< HEAD
-
 MedBuddy.ML is a Machine Learning based web application designed to predict the risk of heart disease from a patient's clinical information.
 
 # 🎯 Problem Statement
