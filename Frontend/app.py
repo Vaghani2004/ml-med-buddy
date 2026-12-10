@@ -23,7 +23,7 @@ def get_api_base_url() -> str:
 
     if not api_url:
         api_url = os.getenv(
-            "API_URL", "https://ml-med-buddy.onrender.com/predict-heart-disease"
+            "API_URL", "https://ml-med-buddy-api.onrender.com/predict-heart-disease"
         )
 
     api_url = api_url.strip().rstrip("/")

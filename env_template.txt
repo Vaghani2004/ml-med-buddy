@@ -11,4 +11,4 @@ TARGET_COL=target
 TEST_SIZE=0.15
 RANDOM_STATE=42
 
-API_URL=https://ml-med-buddy.onrender.com/predict-heart-disease
+API_URL="https://ml-med-buddy-api.onrender.com/predict-heart-disease"
