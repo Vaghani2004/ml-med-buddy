@@ -4,7 +4,7 @@ MedBuddy.ML is a full-stack Machine Learning web application designed to estimat
 
 The application is deployed using **Render** (Backend API) and **Streamlit Community Cloud** (Frontend).
 
-> **Disclaimer:** MedBuddy.ML is developed for educational, research, and preliminary screening support only. It is not a substitute for professional medical advice, diagnosis, or treatment.
+> **Disclaimer :** MedBuddy.ML is developed for educational, research, and preliminary screening support only. It is not a substitute for professional medical advice, diagnosis, or treatment.
 
 ---
 
