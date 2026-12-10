@@ -542,10 +542,10 @@ with tab4:
         m4.metric("ROC-AUC Score", f"{mm.get('roc_auc', 0.0):.3f}")
         m5.metric("Active Dataset Rows", active_rows)
 
-        # Agar Render abhi purana v2.0.0 response bhej raha ho toh clear warning dikhayein
+        # If Render is still returning the old v2.0.0 response, display a clear warning.
         if "numerical_distributions" not in insights:
             st.warning(
-                "Render backend abhi v2.1.0 par update ho raha hai (ya Streamlit Secrets mein purana API_URL set hai). 1–2 minute baad 'Refresh Insights' par click karein."
+                "The Render backend is currently being updated Please wait 1–2 minutes, then click Refresh Insights again."
             )
             st.stop()
 
@@ -835,5 +835,5 @@ with tab4:
 
     except requests.exceptions.RequestException:
         st.error(
-            "Insights API load nahi ho payi. Check karein ki Render backend live hai."
+            "The Insights API could not be loaded. Please check whether the Render backend is running."
         )
