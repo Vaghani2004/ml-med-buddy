@@ -153,11 +153,11 @@ MedBuddy.ML uses the **Random Forest Classifier** to predict heart disease risk.
 
 The application follows a full-stack Machine Learning architecture.
 
-1. **Frontend:** Streamlit collects patient information and displays prediction results.
-2. **Backend:** FastAPI receives requests and processes prediction operations.
-3. **Machine Learning Model:** The trained Random Forest model generates predictions.
-4. **Database:** SQLite stores screening history and prediction records.
-5. **Deployment:** Render hosts the backend API, while Streamlit Community Cloud hosts the frontend.
+1. **Frontend :** Streamlit collects patient information and displays prediction results.
+2. **Backend :** FastAPI receives requests and processes prediction operations.
+3. **Machine Learning Model :** The trained Random Forest model generates predictions.
+4. **Database :** SQLite stores screening history and prediction records.
+5. **Deployment :** Render hosts the backend API, while Streamlit Community Cloud hosts the frontend.
 
 ---
 
@@ -216,9 +216,9 @@ The FastAPI backend provides the following REST API endpoints:
 
 ## 🌐 Live Project Links
 
-- **GitHub Repository:** https://github.com/Vaghani2004/ml-med-buddy
-- **Backend API:** https://ml-med-buddy.onrender.com
-- **Backend Health Check:** https://ml-med-buddy.onrender.com/health
+- **GitHub Repository :** https://github.com/Vaghani2004/ml-med-buddy
+- **Backend API :** https://ml-med-buddy.onrender.com
+- **Backend Health Check :** https://ml-med-buddy.onrender.com/health
 
 ---
 
@@ -244,7 +244,7 @@ python -m venv .venv
 
 ### 4. Activate the Virtual Environment
 
-**Windows PowerShell:**
+**Windows PowerShell :**
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -288,7 +288,7 @@ The Streamlit application will open in your browser.
 
 ## 📈 Model Evaluation
 
-The Random Forest model is evaluated using the following performance metrics:
+The Random Forest model is evaluated using the following performance metrics :-
 
 | Metric | Description |
 |---|---|
@@ -301,23 +301,11 @@ Actual performance values are available in the generated `model_metrics.json` fi
 
 ---
 
-## 🔮 Future Enhancements
-
-- Improve prediction performance using additional Machine Learning algorithms.
-- Add more healthcare datasets for model training.
-- Improve dashboard design and user experience.
-- Implement user authentication and authorization.
-- Add advanced data visualization.
-- Enhance model explainability using SHAP.
-- Improve model evaluation using additional clinical datasets.
-
----
-
 ## 👨‍💻 Author
 
 **Jil Vaghani**
 
-GitHub: [@Vaghani2004](https://github.com/Vaghani2004)
+GitHub : [@Vaghani2004](https://github.com/Vaghani2004)
 
 ---
 
